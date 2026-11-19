@@ -1,6 +1,8 @@
 package com.devconnect.DevConnect.controller;
 
 import com.devconnect.DevConnect.model.Developer;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -13,40 +15,54 @@ import java.util.concurrent.atomic.AtomicLong;
 @RequestMapping("/api/v1/developers")
 public class DeveloperController {
 
-    // ─── In-Memory Storage ────────────────────────────────────────
-    // ConcurrentHashMap is thread-safe — safe for concurrent requests
-    // AtomicLong is thread-safe for ID generation
-    // WARNING: All data is lost when the server restarts!
-    private final Map<Long, Developer> developerStore = new ConcurrentHashMap<>();
+    // In Memory Storage
+    // ConcurrentHashMap - Thread safe hashmap - safe for concurrent requests.
+    private final Map<Long, Developer> developers = new ConcurrentHashMap<>();
     private final AtomicLong idCounter = new AtomicLong(1);
 
+
+    @GetMapping
+    public List<Developer> getDevelopers() {
+        return new ArrayList<>(developers.values());
+    }
+
+    // Path Variable
     @GetMapping("/{id}")
-    public Developer getDeveloperById(@PathVariable Long id) {
-        return new Developer();
+    public Developer getDeveloperByID(@PathVariable Long id) {
+        return developers.get(id);
     }
 
-    @GetMapping("/{skill1}/{skill2}")
-    public List<Developer> getDevelopersBySkills(@PathVariable String skill1, @PathVariable String skill2) {
-        return new ArrayList<>();
-    }
-
-    // GET /api/v1/developes/search?skill=Java&city=Bangalore&count=15
     @GetMapping("/search")
-    public List<Developer> getDevelopersBySkillAndLocation(
-             @RequestParam String skill,
-             @RequestParam(required = false) String city,
-             @RequestParam(defaultValue = "10") int count) {
-        return new ArrayList<>();
+    public List<Developer> getDevelopersBySkill(
+            @RequestParam String skill,
+            @RequestParam(required = false) String name,
+            @RequestParam(defaultValue = "0") int cpunt
+    ) {
+
+        List<Developer> developersWithSkill = new ArrayList<>();
+
+        for(Developer developer : developers.values()) {
+            if (developer.getSkills().contains(skill)) {
+                developersWithSkill.add(developer);
+            }
+        }
+
+        return developersWithSkill;
     }
 
-
-    // Body: {"name":"Riya","email":"riya@test.com","skills":["Java"]}
     @PostMapping
-    public Developer createDeveloper(@RequestBody Developer developer) {
-        System.out.println(developer.getName());
-        System.out.println(developer.getEmail());
-
+    public Developer addDeveloper(@RequestBody Developer developer) {
+        developer.setId(idCounter.getAndIncrement());
+        developers.put(developer.getId(), developer);
         return developer;
+
     }
+
+//    @PostMapping
+//    public ResponseEntity<Developer> createDeveloper(@RequestBody Developer developer) {
+//        developer.setId(idCounter.getAndIncrement());
+//        developers.put(developer.getId(), developer);
+//        return ResponseEntity.status(HttpStatus.CREATED).build();
+//    }
 
 }
